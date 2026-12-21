@@ -1,0 +1,59 @@
+<!doctype html><meta charset=utf8><title>VFX test</title><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=out></canvas>
+<script type=importmap>{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type=module>
+import * as THREE from 'three'; import {createVFX,hash} from './vfx.js'; import {createStormWorld,createForgeWorld,installTownWipe,yawFor} from './worlds.js';
+const Q=new URLSearchParams(location.search),W=+(Q.get('w')||540),H=+(Q.get('h')||960);
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('out'),antialias:false,preserveDrawingBuffer:true}); R.setSize(W,H,false);
+const RT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:+(Q.get('aa')||4)});
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,W/H,.1,400);
+// placeholder town + figures (mannequins only)
+const town=new THREE.Group(); scene.add(town); const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.8,...o}); const bx=(g,w,h,d,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b};
+const gr=new THREE.Mesh(new THREE.CircleGeometry(120,48).rotateX(-Math.PI/2),M(0x9c8f7c));town.add(gr); const mm=[0xd98a5b,0xe2c48a,0x8fa9b5,0xc7695a].map(c=>M(c)),mr=M(0x7a4634),mw=M(0x26384a);
+for(let i=0;i<14;i++){const a=i/14*6.283+.22,r=17,g=new THREE.Group();g.position.set(Math.sin(a)*r,0,-Math.cos(a)*r);g.rotation.y=-a;const h=5+4*hash(i,3);bx(g,6,h,5,0,h/2,0,mm[i%4]);bx(g,6.6,.6,5.6,0,h+.3,0,mr);for(let k=0;k<6;k++)bx(g,1,1.3,.2,-1.9+(k%3)*1.9,1.8+(k/3|0)*2.4,2.5,mw);town.add(g)} installTownWipe(town);
+const figs=new THREE.Group();scene.add(figs); function fig(x,z,s,c1,c2,ry){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);g.rotation.y=ry;bx(g,.28,.75,.3,-.17,.375,0,M(c2));bx(g,.28,.75,.3,.17,.375,0,M(c2));bx(g,.72,.65,.4,0,1.07,0,M(c1));bx(g,.2,.62,.24,-.48,1.08,0,M(c1));bx(g,.2,.62,.24,.48,1.08,0,M(c1));bx(g,.46,.44,.44,0,1.65,0,M(0xe8b48c));figs.add(g);return g}
+const F1=fig(0,0,1,0x19a39c,0xffd23c,0),F2=fig(0,-4,1.38,0x2a2628,0x3a3230,0);
+const hemi=new THREE.HemisphereLight(0xbfd8ff,0x9a8468,1.6),key=new THREE.DirectionalLight(0xfff0d8,2.6),fill=new THREE.DirectionalLight(0xffffff,0);scene.add(hemi,key,fill);
+const fx=createVFX(scene),storm=createStormWorld(scene),forge=createForgeWorld(scene); const BG=new THREE.Color(0x7db4dc),NIGHT=new THREE.Color(0x1a2233);
+// rough post
+const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),qm=new THREE.Mesh(new THREE.PlaneGeometry(2,2));qs.add(qm); const VS='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const mk=(f,u)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:f,uniforms:u,toneMapped:false,depthTest:false}); const B=[4,8,16].map(k=>[0,1].map(()=>new THREE.WebGLRenderTarget(W/k|0,H/k|0,{type:THREE.HalfFloatType})));
+const bright=mk('uniform sampler2D a;varying vec2 v;void main(){vec3 c=min(texture2D(a,v).rgb,vec3(6.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.75,1.6,l),1.);}',{a:{value:null}}),blur=mk('uniform sampler2D a;uniform vec2 d;varying vec2 v;void main(){vec3 c=vec3(0.);float s=0.;for(int i=-6;i<=6;i++){float w=exp(-float(i*i)*.07);c+=texture2D(a,v+d*float(i)).rgb*w;s+=w;}gl_FragColor=vec4(c/s,1.);}',{a:{value:null},d:{value:new THREE.Vector2()}}),
+fin=mk('uniform sampler2D a,b0,b1,b2;varying vec2 v;vec3 f(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}void main(){vec3 c=texture2D(a,v).rgb+(texture2D(b0,v).rgb*.40+texture2D(b1,v).rgb*.34+texture2D(b2,v).rgb*.30);vec2 q=v-.5;c*=1.-dot(q,q)*.55;c=f(c*.86);gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}',{a:{value:null},b0:{value:B[0][0].texture},b1:{value:B[1][0].texture},b2:{value:B[2][0].texture}});
+const pass=(m,t)=>{qm.material=m;R.setRenderTarget(t);R.render(qs,qc)};
+function light(l){hemi.color.set(l.sky);hemi.groundColor.set(l.ground);hemi.intensity=l.hemiIntensity;key.color.set(l.key);key.intensity=l.keyIntensity;key.position.copy(l.keyDir).multiplyScalar(30);fill.color.set(l.fill??0xffffff);fill.intensity=l.fillIntensity??0;if(l.fillDir)fill.position.copy(l.fillDir)}
+const DAY={sky:0xbfd8ff,ground:0x9a8468,hemiIntensity:1.5,key:0xfff0d8,keyIntensity:2.6,keyDir:V(.5,.8,.6)},DUSK={sky:0x6a80b0,ground:0x3a3040,hemiIntensity:.8,key:0xaec4ff,keyIntensity:1.1,keyDir:V(.5,.8,.6)};
+const look=(px,py,pz,tx,ty,tz,f=60)=>{cam.position.set(px,py,pz);cam.fov=f;cam.updateProjectionMatrix();cam.lookAt(tx,ty,tz);cam.updateMatrixWorld()};
+const O=V(0,0,0),T1=.8;
+// name -> {dusk, only figs, draw(t,u)}
+const S={
+ empty:{d:()=>{}},
+ lightning:{n:1,d:(t,u)=>{fx.lightning({from:V(1.6,9,-3),to:V(-.6,0,-1),u,seed:3});fx.lightning({from:V(-2.4,8,-4),to:V(1.4,1,-2),u,seed:9,color:0xffd23c,width:.07})}},
+ shockwave:{d:(t,u)=>{fx.shockwave({p:O,u,radius:7,color:0x19d3c5});fx.shockwave({p:V(0,1.6,-2),normal:V(0,0,1),u,radius:3,color:0xffb13c})},cam:[0,4,9,0,1,0]},
+ burst:{n:1,d:(t,u)=>{fx.burst({p:V(-.7,2.4,0),u,seed:1,color:0xffd23c,color2:0xff5a1f});fx.burst({p:V(.9,1,0),u,seed:2,color:0x19d3c5,color2:0xffffff,n:60})}},
+ debris:{d:(t,u)=>{fx.debris({p:V(0,.3,0),u,seed:4,n:34,color:0xb9a48c,color2:0x8a6f58});fx.dust({p:O,u,seed:2,radius:2.6})}},
+ dust:{d:(t,u)=>fx.dust({p:O,u,seed:5,n:20,radius:2.4})},
+ impact:{d:(t,u)=>{fx.impact({p:V(0,1.5,0),u,size:1.3});fx.impact({p:V(-1,3.4,-1),u,size:.8,color:0x19d3c5,seed:4})}},
+ trail:{n:1,d:(t,u)=>{const P=[];for(let i=0;i<9;i++){const a=-2.4+i*.36;P.push(V(Math.cos(a)*1.7,1.4-Math.sin(a)*1.5,.6))}fx.trail({points:P,width:.45});const G=[];for(let i=0;i<7;i++){const a=.4+i*.33;G.push(V(Math.cos(a)*2.2,1.8+Math.sin(a)*2.2,-1))}fx.trail({points:G,width:.6,color:0xff5a1f,seed:3})}},
+ aura:{n:1,d:t=>{fx.aura({p:V(-.0,0,0),t,power:1,color:0x19d3c5,color2:0x0a5fc0,seed:2});fx.aura({p:V(0,0,-4),t,power:1.2,color:0xffb13c,color2:0xff3a10,height:4,radius:1.6,seed:5})},cam:[1.8,1.6,6.5,-.2,1.9,-1.5]},
+ cracks:{n:1,d:(t,u)=>fx.cracks({p:V(0,0,.5),u,radius:4.5,seed:3}),cam:[0,4.5,7,0,.2,0]},
+ beam:{n:1,d:t=>{fx.beam({from:V(-1.8,1.3,2.2),to:V(1.6,2.0,-5),t,power:1,width:.9});fx.beam({from:V(1.4,4.2,-2),to:V(-1.8,3.6,-2),t,power:.8,width:.6,color:0xff5a1f,core:0xffe9a8,seed:4})},cam:[0,2.2,7.5,0,2.2,0]},
+ orb:{n:1,d:t=>{fx.orb({p:V(0,2.7,0),t,r:.6});fx.orb({p:V(-1,1.1,1),t,r:.34,color:0xff5a1f,core:0xffe9a8,seed:3})}},
+ tornado:{n:1,d:t=>fx.tornado({p:V(0,0,-3),t,height:8,radius:2.6}),cam:[0,2.2,9,0,3.6,-2]},
+ rain:{n:1,d:t=>fx.rain({center:V(0,3,0),t,phase:t*16})}, rainstill:{n:1,d:t=>fx.rain({center:V(0,3,0),t,phase:7.3,speedScale:0,density:1.4})},
+ steam:{d:(t,u)=>fx.steam({p:V(0,0,-1),u,seed:2,radius:6}),cam:[0,3,14,0,2,0]},
+ godrays:{n:1,d:t=>fx.godrays({p:O,t})},
+ anvil:{n:1,d:t=>{fx.anvil({p:V(0,2.6,-1),rot:.5,scale:1.3,heat:1,fall:14});fx.anvil({p:V(-1.6,0,1),rot:-.6,scale:.9,heat:.3,seed:2});fx.anvil({p:V(1.8,5.2,-5),rot:new THREE.Euler(.2,1,.2),scale:1.6,heat:.8,seed:3,fall:14})}},
+ speedlines:{d:t=>fx.speedlines({power:1})},
+ storm:{w:'storm',p:.4,d:t=>{}}, stormfull:{w:'storm',p:1,d:(t,u)=>{fx.rain({center:V(0,3,0),t,phase:7.3,speedScale:0,density:1.3});fx.aura({p:O,t,power:1,color2:0x0a5fc0});fx.lightning({from:V(1.4,9,-6),to:V(-1.2,0,-5),u:.2,seed:5})}}, stormlow:{w:'storm',p:.5,cam:[1.2,.5,5,0,2.6,0,62],d:t=>fx.rain({center:V(0,3,0),t})}, stormback:{w:'storm',p:.5,cam:[3,3,-6,0,1.4,0],d:()=>{}},
+ forge:{w:'forge',p:.4,d:t=>{}}, forgefull:{w:'forge',p:1,d:t=>{fx.aura({p:O,t,power:1,color:0xffb13c,color2:0xff3a10});for(let i=0;i<9;i++)fx.anvil({p:V((hash(i,1)-.5)*14,2+hash(i,2)*8,-4-hash(i,3)*14),rot:i,scale:1.2+hash(i,4)*1.4,heat:1,fall:16,seed:i})}}, forgelow:{w:'forge',p:.5,cam:[1.2,.5,5,0,2.6,0,62],d:()=>{}}, forgeback:{w:'forge',p:.5,cam:[3,3,-6,0,1.4,0],d:()=>{}},
+};
+for(const w of ['storm','forge'])for(const r of [.12,.3,.45,.6,.75,.9])S[w+'R'+Math.round(r*100)]={w,r,p:.6,cam:[0,1.9,7,0,2.1,0],d:()=>{}};
+const readPx=new Uint8Array(4); const sync=()=>{const g=R.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,readPx)};
+window.shot=(name,t=2.3,u=.3,noPost=false)=>{const s=S[name];look(...(s.cam||[0,1.5,6,0,2.1,0,60]));const rv=s.w?(s.r??1):0;town.visible=rv<1;scene.background=s.n?NIGHT:BG;light(s.n?DUSK:DAY);storm.update({t,reveal:s.w==='storm'?rv:0,power:s.p||0,focus:O,camera:cam,yaw:s.yaw?yawFor(cam):0});forge.update({t,reveal:s.w==='forge'?rv:0,power:s.p||0,focus:O,camera:cam});if(s.w&&rv>.4)light((s.w==='storm'?storm:forge).lights);
+ F2.visible=!s.w||rv<1&&false||false; if(!s.w)F2.visible=name==='aura'||name==='empty'; fx.begin(cam,t);s.d(t,u);fx.end();R.setRenderTarget(RT);R.render(scene,cam);if(noPost)return; bright.uniforms.a.value=RT.texture;for(let i=0;i<3;i++){if(!i)pass(bright,B[0][0]);else{blur.uniforms.a.value=B[i-1][0].texture;blur.uniforms.d.value.set(0,0);pass(blur,B[i][0])}const w=B[i][0].width,h=B[i][0].height;blur.uniforms.a.value=B[i][0].texture;blur.uniforms.d.value.set(1.3/w,0);pass(blur,B[i][1]);blur.uniforms.a.value=B[i][1].texture;blur.uniforms.d.value.set(0,1.3/h);pass(blur,B[i][0])}fin.uniforms.a.value=RT.texture;pass(fin,null)};
+window.bench=(name,n=4,u=.3)=>{shot(name,2.3,u,true);const g=R.getContext();const fence=()=>{R.setRenderTarget(null);sync()};const go=nm=>{fence();const a=performance.now();for(let i=0;i<n;i++){shot(nm,2.3+i*.033,u,true);R.setRenderTarget(null)}g.finish();const f=new Float32Array(4);const T=new THREE.WebGLRenderTarget(1,1);R.readRenderTargetPixels(RT,0,0,1,1,new Uint16Array(4));return (performance.now()-a)/n};shot('empty',2.3,u,true);go(name);return go(name)};
+S.yaw={w:'storm',p:.6,yaw:1,cam:[-5,1,2,0,2,0,60],d:()=>{}};S.tdark={n:1,d:(t,u)=>{fx.lightning({from:V(1.6,9,-3),to:V(-.6,0,-1),u,seed:3});fx.impact({p:V(.4,1.6,0),u:.3,size:1})}};
+window.hashShot=(n,t,u)=>{shot(n,t,u);const g=R.getContext(),b=new Uint8Array(W*H*4);R.setRenderTarget(null);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,b);let h=0;for(let i=0;i<b.length;i++)h=(Math.imul(h,31)+b[i])|0;return h};
+window.names=Object.keys(S); window.vfxReady=true;
+</script>

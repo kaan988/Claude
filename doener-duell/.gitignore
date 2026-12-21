@@ -1,0 +1,7 @@
+frames/
+out/
+dl/
+audio/*.wav
+audio/work/
+web/*.mp4
+__pycache__/

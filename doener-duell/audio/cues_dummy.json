@@ -1,0 +1,62 @@
+{
+"duration": 14,
+"lines": [
+{
+"id": "n1",
+"t": 0.3
+},
+{
+"id": "g3",
+"t": 5
+}
+],
+"sfx": [
+{
+"name": "punch_l",
+"t": 3.5
+},
+{
+"name": "does_not_exist",
+"t": 4
+},
+{
+"name": "reveal_forge",
+"t": 6.3
+},
+{
+"name": "fire_loop",
+"t": 6.3,
+"dur": 3
+},
+{
+"name": "vinyl_stop",
+"t": 10.5
+},
+{
+"name": "squeak",
+"t": 11.4
+}
+],
+"music": [
+{
+"name": "town",
+"t0": 0,
+"t1": 4
+},
+{
+"name": "forge",
+"t0": 4,
+"t1": 10.5
+},
+{
+"name": "nope",
+"t0": 4,
+"t1": 5
+},
+{
+"name": "oma",
+"t0": 12,
+"t1": 14
+}
+]
+}

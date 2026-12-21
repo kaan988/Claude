@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Döner-Duell</title>
+<meta name="claude:search" content="Döner-Duell, ein animierter Kurzfilm im Hochformat von knapp zwei Minuten. Klötzchenfiguren kämpfen in einer kleinen Stadt um den einzigen Döner des Tages: Mira Monsun mit Regenschirm und Sturm gegen Baron Glut mit Magmahammer. Seite mit Videoplayer und Sprungmarken zu den Szenen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b1622;--ink:#fff3cf;--red:#e9573f;--yel:#ffd23c;--teal:#19d3c5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1060px;margin:auto;display:grid;gap:20px;padding:0 0 40px}
+#stage{position:relative;width:100%;max-width:calc((100svh - 24px)*9/16);aspect-ratio:9/16;margin:auto;background:#140a12;overflow:hidden}
+video{width:100%;height:100%;display:block;object-fit:contain;background:#140a12}
+#go{position:absolute;inset:0;border:0;padding:0 0 12%;background:linear-gradient(#0000 45%,#140a12d9);color:var(--ink);font:400 24px "Lilita One",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;cursor:pointer}
+#go i{width:104px;height:104px;border-radius:50%;background:var(--red);border:6px solid var(--ink);display:grid;place-items:center}
+#go svg{width:44px;margin-left:8px;fill:var(--ink)}#go[hidden]{display:none}
+section{padding:0 18px}
+h1{font:400 clamp(38px,11vw,52px)/1.05 "Lilita One",sans-serif;margin:0 0 8px;color:var(--yel)}
+p{margin:0 0 18px;max-width:46ch}
+#jump{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#jump button{min-height:52px;border:0;border-radius:12px;background:#47263a;color:var(--ink);font:400 18px/1.15 "Lilita One",sans-serif;text-align:left;padding:10px 14px;cursor:pointer}
+#jump button:nth-child(4){background:#0c6f69}#jump button:nth-child(5){background:#b3391f}
+#jump small{display:block;font:800 14px "Nunito Sans",sans-serif;opacity:.85}
+button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
+@media(min-width:820px){main{grid-template-columns:auto minmax(0,1fr);align-items:center;padding:12px}#stage{width:calc((100svh - 24px)*9/16)}}
+</style></head><body><main>
+<div id="stage"><video id="v" playsinline controls preload="metadata" poster="poster.jpg" src="doener-duell.mp4"></video>
+<button id="go" aria-label="Film mit Ton starten"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l18 10L4 22z"/></svg></i><span id="msg">Mit Ton starten</span></button></div>
+<section><h1>Döner-Duell</h1><p>In dieser Stadt gibt es jeden Tag nur einen einzigen Döner. Mira Monsun und Baron Glut wollen ihn beide. Ben hat einfach nur Hunger.</p><div id="jump"></div></section>
+</main><script>
+{
+const v=document.getElementById('v'),go=document.getElementById('go'),msg=document.getElementById('msg');
+const marks=[["Der einzige Döner",0],["Mira & Baron Glut",15.5],["Der Kampf",33],["Auge des Sturms",54.5],["Sonnenschmiede",70.8],["Ayran-Pause",84],["Letzter Schlag",91],["Oma Erna",97]];
+const mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+document.getElementById('jump').innerHTML=marks.map(([n,t])=>`<button data-t="${t}">${n.replace('&','&amp;')}<small>${mm(t)}</small></button>`).join('');
+let blob=false,wait=null;
+// Fallback: falls der Browser das Video nicht direkt streamen kann, ganz laden und dann abspielen
+const load=async()=>{if(blob)return;blob=true;try{const r=await fetch('doener-duell.mp4');const n=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;msg.textContent=n&&got<=n?`Lädt ${Math.round(got/n*100)} %`:`Lädt ${(got/1048576).toFixed(0)} MB`}
+v.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));msg.textContent='Mit Ton starten';go.hidden=false;if(wait!==null)v.addEventListener('loadedmetadata',()=>{v.currentTime=wait;wait=null},{once:true})}catch(e){msg.textContent='Video lädt nicht. Bitte Seite neu öffnen.'}};
+v.addEventListener('error',load);
+const play=t=>{v.muted=false;if(t!==undefined){if(v.readyState>0)v.currentTime=t;else{wait=t;v.addEventListener('loadedmetadata',()=>{if(wait!==null){v.currentTime=wait;wait=null}},{once:true})}}v.play().catch(()=>{if(v.error)load()})};
+go.addEventListener('click',()=>play());v.addEventListener('playing',()=>go.hidden=true);v.addEventListener('ended',()=>{go.hidden=false;msg.textContent='Nochmal'});
+document.getElementById('jump').addEventListener('click',e=>{const b=e.target.closest('button');if(b){play(+b.dataset.t);document.getElementById('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
+}
+</script></body></html>
