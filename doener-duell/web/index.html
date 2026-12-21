@@ -23,7 +23,7 @@ p{margin:0 0 18px;max-width:46ch}
 button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 @media(min-width:820px){main{grid-template-columns:auto minmax(0,1fr);align-items:center;padding:12px}#stage{width:calc((100svh - 24px)*9/16)}}
 </style></head><body><main>
-<div id="stage"><video id="v" playsinline controls preload="metadata" poster="poster.jpg" src="doener-duell.mp4"></video>
+<div id="stage"><video id="v" playsinline preload="metadata" poster="poster.jpg" src="doener-duell.mp4"></video>
 <button id="go" aria-label="Film mit Ton starten"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l18 10L4 22z"/></svg></i><span id="msg">Mit Ton starten</span></button></div>
 <section><h1>Döner-Duell</h1><p>In dieser Stadt gibt es jeden Tag nur einen einzigen Döner. Mira Monsun und Baron Glut wollen ihn beide. Ben hat einfach nur Hunger.</p><div id="jump"></div></section>
 </main><script>
@@ -38,7 +38,7 @@ const load=async()=>{if(blob)return;blob=true;try{const r=await fetch('doener-du
 v.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));msg.textContent='Mit Ton starten';go.hidden=false;if(wait!==null)v.addEventListener('loadedmetadata',()=>{v.currentTime=wait;wait=null},{once:true})}catch(e){msg.textContent='Video lädt nicht. Bitte Seite neu öffnen.'}};
 v.addEventListener('error',load);
 const play=t=>{v.muted=false;if(t!==undefined){if(v.readyState>0)v.currentTime=t;else{wait=t;v.addEventListener('loadedmetadata',()=>{if(wait!==null){v.currentTime=wait;wait=null}},{once:true})}}v.play().catch(()=>{if(v.error)load()})};
-go.addEventListener('click',()=>play());v.addEventListener('playing',()=>go.hidden=true);v.addEventListener('ended',()=>{go.hidden=false;msg.textContent='Nochmal'});
+go.addEventListener('click',()=>play());v.addEventListener('playing',()=>{go.hidden=true;v.controls=true});v.addEventListener('ended',()=>{go.hidden=false;v.controls=false;msg.textContent='Nochmal'});
 document.getElementById('jump').addEventListener('click',e=>{const b=e.target.closest('button');if(b){play(+b.dataset.t);document.getElementById('stage').scrollIntoView({block:'start',behavior:'smooth'})}});
 }
 </script></body></html>
