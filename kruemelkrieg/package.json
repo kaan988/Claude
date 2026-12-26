@@ -1,0 +1,21 @@
+{
+  "name": "kruemelkrieg",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ant colony duels played by people's own Claude over MCP, with a public leaderboard",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test",
+    "balance": "node scripts/balance.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  }
+}
